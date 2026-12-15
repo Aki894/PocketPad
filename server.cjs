@@ -10,21 +10,62 @@ const qr = require('qrcode-generator');
 
 const privateIP = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 const num = ip => ip.split('.').reduce((n, byte) => (n << 8) | Number(byte), 0);
-function chooseNetwork(requested) {
-  const all = Object.entries(networkInterfaces()).flatMap(([name, list]) =>
-    list.filter(a => a.family === 'IPv4' && !a.internal && privateIP(a.address))
-      .map(a => ({...a, name})));
-  const en0 = all.filter(a => a.name === 'en0');
-  const allowed = all.filter(a => {
-    if (requested) return a.address === requested;
-    if (process.platform === 'darwin') return en0.length === 1 ? a.name === 'en0' : /^en\d+$/.test(a.name);
-    return /^(wi-fi|wlan|ethernet|以太网|无线局域网|wlp\S+|eth\d+|enp\S+)$/i.test(a.name);
-  });
-  if (allowed.length !== 1) {
+const VIRTUAL_NIC = /(vethernet|wsl|hyper-v|vmware|virtualbox|vbox|docker|tailscale|zerotier|wireguard|clash|mihomo|sing-box|meta|radmin|hamachi|loopback|npcap|本地连接\*|^utun|^tun|^tap)/i;
+
+function listNetworks(interfacesOverride) {
+  const source = interfacesOverride || networkInterfaces();
+  return Object.entries(source).flatMap(([name, list]) =>
+    (list || [])
+      .filter(a => a && a.family === 'IPv4' && !a.internal && privateIP(a.address))
+      .map(a => ({
+        name,
+        address: a.address,
+        netmask: a.netmask,
+        virtual: VIRTUAL_NIC.test(name),
+      }))
+  );
+}
+
+function scoreNetwork(nic) {
+  let score = 0;
+  if (nic.address.startsWith('192.168.')) score += 30;
+  else if (nic.address.startsWith('10.')) score += 20;
+  else score += 10;
+  if (/(wi-fi|wlan|无线局域网|wlp|^en0$)/i.test(nic.name)) score += 5;
+  else if (/(ethernet|以太网|eth|enp)/i.test(nic.name)) score += 4;
+  return score;
+}
+
+function chooseNetwork(requested, options = {}) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const platform = opts.platform ?? process.platform;
+  const autoPick = Boolean(opts.autoPick);
+  const all = listNetworks(opts.interfaces);
+  let allowed;
+  if (requested) {
+    allowed = all.filter(a => a.address === requested);
+  } else {
+    const physical = all.filter(a => !a.virtual);
+    if (platform === 'darwin') {
+      const en0 = physical.filter(a => a.name === 'en0');
+      allowed = en0.length === 1 ? en0 : physical.filter(a => /^en\d+$/.test(a.name));
+    } else {
+      const lanRx = /^(wi-fi|wlan|ethernet|以太网|无线局域网)(\s*\d+)?$/i;
+      const linuxRx = /^(wlp\S+|eth\d+|enp\S+|wlan\d+)$/i;
+      allowed = physical.filter(a => lanRx.test(a.name) || linuxRx.test(a.name));
+      if (allowed.length === 0) allowed = physical;
+    }
+  }
+  let picked;
+  if (allowed.length === 1) {
+    picked = allowed[0];
+  } else if (!requested && autoPick && allowed.length > 1) {
+    picked = [...allowed].sort((a, b) => scoreNetwork(b) - scoreNetwork(a))[0];
+  } else {
     throw Error('请连接 Wi-Fi / 有线局域网，或用 --ip 指定唯一的局域网 IPv4。可选地址 ' +
       all.map(a => a.name + ' ' + a.address).join('，'));
   }
-  const {address, netmask} = allowed[0];
+  const {address, netmask} = picked;
   return {address, permits: ip => privateIP(ip) && ((num(ip) ^ num(address)) & num(netmask)) === 0};
 }
 
@@ -45,8 +86,8 @@ const valid = a => Array.isArray(a) && a.length === 8 &&
   Number.isInteger(a[6]) && a[6] >= 0 && a[6] <= 2047 &&
   [0,1,2,4,8,5,6,9,10].includes(a[7]); // up, down, left, right, no opposites
 
-function start({ip, port = 8765, open = true, ttl = 120000, output = null, driverStatus = null, onDriverRecheck = null} = {}) {
-  const {address, permits} = chooseNetwork(ip);
+function start({ip, port = 8765, open = true, ttl = 120000, output = null, driverStatus = null, onDriverRecheck = null, autoPick = false} = {}) {
+  const {address, permits} = chooseNetwork(ip, {autoPick});
   if (!Number.isInteger(port) || port < 1024 || port > 65534) throw Error('端口需在 1024 至 65534 之间');
   const lan = address + ':' + port;
   const local = '127.0.0.1:' + (port + 1);
@@ -260,7 +301,7 @@ function start({ip, port = 8765, open = true, ttl = 120000, output = null, drive
   return {stop,monitor,mobile,screen,url,setOutput};
 }
 
-module.exports = {start, chooseNetwork, valid, validCalibration};
+module.exports = {start, chooseNetwork, listNetworks, valid, validCalibration};
 if (require.main === module) {
   const args = process.argv.slice(2);
   const option = key => {

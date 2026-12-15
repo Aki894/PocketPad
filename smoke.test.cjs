@@ -158,3 +158,31 @@ test('strict calibration schema',()=>{
   for (const bad of [{cal,x:1},{cal:{}},{cal:{...cal,step:2}},{cal:{...cal,target:'Menu'}},{cal:{...cal,x:2}}])
     assert.equal(validCalibration(bad),false);
 });
+test('Windows NIC matching, virtual adapter filtering, and autoPick',()=>{
+  const {chooseNetwork, listNetworks}=require('./server.cjs');
+  const winIfaces = {
+    'vEthernet (WSL)': [{family:'IPv4', internal:false, address:'172.25.16.1', netmask:'255.255.240.0'}],
+    'VMware Network Adapter VMnet8': [{family:'IPv4', internal:false, address:'192.168.88.1', netmask:'255.255.255.0'}],
+    'Clash': [{family:'IPv4', internal:false, address:'198.18.0.1', netmask:'255.255.0.0'}],
+    '以太网 2': [{family:'IPv4', internal:false, address:'192.168.1.42', netmask:'255.255.255.0'}],
+  };
+  const listed = listNetworks(winIfaces);
+  assert.equal(listed.length, 3);
+  assert.equal(listed.find(n => n.name === 'vEthernet (WSL)').virtual, true);
+  assert.equal(listed.find(n => n.name === '以太网 2').virtual, false);
+  assert.equal(chooseNetwork(undefined, {platform:'win32', interfaces:winIfaces}).address, '192.168.1.42');
+
+  for (const [name, ip] of [['WLAN 2', '192.168.31.10'], ['Ethernet 2', '10.0.0.15']]) {
+    const ifaces = {[name]: [{family:'IPv4', internal:false, address:ip, netmask:'255.255.255.0'}]};
+    assert.equal(chooseNetwork(undefined, {platform:'win32', interfaces:ifaces}).address, ip);
+  }
+
+  const multi = {
+    '以太网 2': [{family:'IPv4', internal:false, address:'10.0.0.5', netmask:'255.255.255.0'}],
+    'WLAN 2': [{family:'IPv4', internal:false, address:'192.168.50.8', netmask:'255.255.255.0'}],
+    'vEthernet (Default Switch)': [{family:'IPv4', internal:false, address:'172.20.0.1', netmask:'255.255.240.0'}],
+  };
+  assert.throws(()=>chooseNetwork(undefined, {platform:'win32', interfaces:multi}));
+  assert.equal(chooseNetwork(undefined, {platform:'win32', autoPick:true, interfaces:multi}).address, '192.168.50.8');
+  assert.equal(chooseNetwork('10.0.0.5', {platform:'win32', interfaces:multi}).address, '10.0.0.5');
+});

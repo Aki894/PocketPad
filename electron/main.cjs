@@ -2,7 +2,7 @@
 
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { join } = require('node:path');
-const { start } = require('../server.cjs');
+const { start, listNetworks } = require('../server.cjs');
 const { detectDriverStatus, attachDriverOutput } = require('./driver-status.cjs');
 
 let mainWindow = null;
@@ -74,11 +74,25 @@ async function recheckAndAttachDriver() {
   }
 }
 
-function networkErrorHtml(message) {
-  const safe = String(message || '未知网络错误')
+function escHtml(value) {
+  return String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function networkErrorHtml(message, networks = []) {
+  const safe = escHtml(message || '未知网络错误');
+  const nicButtons = networks
+    .map(
+      n =>
+        `<button type="button" class="nic" data-ip="${escHtml(n.address)}"><span>${escHtml(n.name)}${n.virtual ? ' (虚拟)' : ''}</span><code>${escHtml(n.address)}</code></button>`
+    )
+    .join('');
+  const nicSection = nicButtons
+    ? `<div class="nics"><div class="nics-label">或选择下方检测到的网卡启动：</div>${nicButtons}</div>`
+    : '';
   return (
     'data:text/html;charset=utf-8,' +
     encodeURIComponent(`<!doctype html>
@@ -86,23 +100,36 @@ function networkErrorHtml(message) {
 <style>
   :root{color-scheme:dark;--mint:#8ce3c6;--line:#303438;--dim:#a1a8ae;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#edf0f2;background:#0c0e10}
   body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
-  .card{max-width:540px;background:#141719;border:1px solid var(--line);border-radius:24px;padding:32px}
+  .card{width:min(560px,92vw);background:#141719;border:1px solid var(--line);border-radius:24px;padding:32px}
   h1{margin:0 0 12px;font-size:24px}
   p{margin:0 0 18px;color:var(--dim);line-height:1.6;word-break:break-word}
-  button{font:inherit;font-weight:600;border:1px solid #393e42;background:var(--mint);color:#12221e;border-radius:10px;padding:11px 18px;cursor:pointer}
+  .retry{font:inherit;font-weight:600;border:1px solid #393e42;background:var(--mint);color:#12221e;border-radius:10px;padding:11px 18px;cursor:pointer}
+  .nics{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}
+  .nics-label{font-size:13px;color:var(--dim);margin-bottom:4px}
+  .nic{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;font:inherit;font-size:14px;color:#edf0f2;background:#212529;border:1px solid #393e42;border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left}
+  .nic:hover{border-color:var(--mint)}
+  .nic code{color:var(--mint);font-family:ui-monospace,Menlo,monospace}
 </style></head>
 <body><div class="card">
   <h1>无法启动局域网服务</h1>
   <p>${safe}</p>
-  <button onclick="window.pocketpad?.retryStart?.()">重新检测网络</button>
-</div></body></html>`)
+  <button type="button" class="retry" id="retry-btn">重新检测网络</button>
+  ${nicSection}
+</div>
+<script>
+  document.getElementById('retry-btn')?.addEventListener('click', () => window.pocketpad?.retryStart?.());
+  document.querySelectorAll('.nic').forEach(btn => {
+    btn.addEventListener('click', () => window.pocketpad?.retryStart?.(btn.dataset.ip));
+  });
+</script>
+</body></html>`)
   );
 }
 
-async function startBackendAndLoad() {
+async function startBackendAndLoad(requestedIp) {
   if (appServer) return;
   const port = Number(process.env.POCKETPAD_PORT || 8765);
-  const ip = process.env.POCKETPAD_IP || undefined;
+  const ip = requestedIp || process.env.POCKETPAD_IP || undefined;
 
   const attached = await attachDriverOutput({
     onUnexpectedExit: failedStatus => {
@@ -122,11 +149,12 @@ async function startBackendAndLoad() {
       output: driverOutput,
       driverStatus,
       onDriverRecheck: recheckAndAttachDriver,
+      autoPick: !ip,
     });
   } catch (err) {
     closeDriverOutput();
     if (mainWindow && !mainWindow.isDestroyed()) {
-      await mainWindow.loadURL(networkErrorHtml(err.message));
+      await mainWindow.loadURL(networkErrorHtml(err.message, listNetworks()));
     }
     return;
   }
@@ -198,8 +226,8 @@ if (!app.requestSingleInstanceLock()) {
     if (!isAllowedExternalUrl(url)) return false;
     return shell.openExternal(url).then(() => true, () => false);
   });
-  ipcMain.handle('pocketpad:retry-start', async () => {
-    await startBackendAndLoad();
+  ipcMain.handle('pocketpad:retry-start', async (_event, ip) => {
+    await startBackendAndLoad(ip);
     return Boolean(appServer);
   });
 

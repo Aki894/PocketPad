@@ -7,5 +7,5 @@ contextBridge.exposeInMainWorld('pocketpad', {
   platform: process.platform,
   recheckDriver: () => ipcRenderer.invoke('pocketpad:recheck-driver'),
   openExternal: url => ipcRenderer.invoke('pocketpad:open-external', url),
-  retryStart: () => ipcRenderer.invoke('pocketpad:retry-start'),
+  retryStart: ip => ipcRenderer.invoke('pocketpad:retry-start', ip),
 });
