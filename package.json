@@ -12,8 +12,8 @@
     "start:mac": "node mac-pad.cjs",
     "start": "node server.cjs",
     "start:electron": "electron .",
-    "dist:mac": "electron-builder --mac --arm64",
-    "dist:win": "electron-builder --win --x64",
+    "dist:mac": "electron-builder --mac --arm64 --publish never",
+    "dist:win": "electron-builder --win --x64 --publish never",
     "test": "node --test smoke.test.cjs",
     "test:ui": "node ui.test.cjs"
   },
@@ -54,6 +54,7 @@
     },
     "win": {
       "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
       "extraResources": [
         {
           "from": "native/win-pad/out/win-pad-helper.exe",

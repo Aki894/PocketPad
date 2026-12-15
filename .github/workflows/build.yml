@@ -80,6 +80,8 @@ jobs:
         run: node --test win-pad.test.cjs
 
       - name: Build Windows Electron app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run dist:win
 
       - name: Generate SHA256 checksums
