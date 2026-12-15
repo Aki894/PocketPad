@@ -264,6 +264,7 @@ test('createOutput() rejects on early exit and invokes onError on runtime failur
   });
 
   child.emit('exit', 1, null);
+  child.emit('close', 1, null);
   assert.equal(errors.length, 1);
   assert.match(errors[0].message, /虚拟手柄输出中断/);
   await output.close();

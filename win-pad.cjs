@@ -212,6 +212,7 @@ function createOutput(options = {}) {
 
     let settled = false;
     let closing = false;
+    let exited = false;
     let closePromise = null;
     let stderrText = '';
 
@@ -249,6 +250,7 @@ function createOutput(options = {}) {
     });
 
     child.on('exit', (code, signal) => {
+      exited = true;
       if (!settled) {
         const parsed = parseJsonLine(stderrText);
         const detail = parsed?.error || stderrText.trim() || String(signal ?? code ?? 'unknown');
@@ -256,6 +258,9 @@ function createOutput(options = {}) {
       } else if (!closing) {
         fail(new Error(`虚拟手柄输出中断 (${signal ?? code})`));
       }
+    });
+    child.on('close', () => {
+      exited = true;
     });
 
     const rl = readline.createInterface({ input: child.stdout });
@@ -279,6 +284,17 @@ function createOutput(options = {}) {
           close() {
             if (closePromise) return closePromise;
             closing = true;
+            if (exited) {
+              try {
+                if (child.stdin && !child.stdin.destroyed && child.stdin.writable) {
+                  child.stdin.end();
+                }
+              } catch {
+                // Ignore stdin end errors after exit.
+              }
+              closePromise = Promise.resolve();
+              return closePromise;
+            }
             closePromise = new Promise(done => {
               const killTimer = setTimeout(() => {
                 try {
