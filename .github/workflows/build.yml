@@ -1,0 +1,120 @@
+name: Build PocketPad
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    name: Build macOS (arm64)
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run smoke tests
+        run: npm test
+
+      - name: Run Windows helper unit tests
+        run: node --test win-pad.test.cjs
+
+      - name: Build macOS Electron app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:mac
+
+      - name: Generate SHA256 checksums
+        working-directory: dist
+        run: shasum -a 256 PocketPad-macOS-arm64.dmg PocketPad-macOS-arm64.zip > SHA256SUMS-macos.txt
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketpad-macos-arm64
+          path: |
+            dist/PocketPad-macOS-arm64.dmg
+            dist/PocketPad-macOS-arm64.zip
+            dist/SHA256SUMS-macos.txt
+
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build Windows virtual gamepad helper
+        run: dotnet publish native/win-pad/WinPadHelper.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o native/win-pad/out
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Windows helper unit tests
+        run: node --test win-pad.test.cjs
+
+      - name: Build Windows Electron app
+        run: npm run dist:win
+
+      - name: Generate SHA256 checksums
+        working-directory: dist
+        shell: pwsh
+        run: |
+          Get-FileHash PocketPad-Setup-x64.exe, PocketPad-Portable-x64.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } |
+            Out-File -FilePath SHA256SUMS-windows.txt -Encoding ascii
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketpad-windows-x64
+          path: |
+            dist/PocketPad-Setup-x64.exe
+            dist/PocketPad-Portable-x64.exe
+            dist/SHA256SUMS-windows.txt
+
+  release:
+    name: Create GitHub Release
+    needs: [build-macos, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*
+          generate_release_notes: true

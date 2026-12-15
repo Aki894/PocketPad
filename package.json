@@ -1,0 +1,87 @@
+{
+  "name": "pocketpad-lan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PocketPad — LAN phone virtual gamepad & input monitor",
+  "author": "PocketPad",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start:mac": "node mac-pad.cjs",
+    "start": "node server.cjs",
+    "start:electron": "electron .",
+    "dist:mac": "electron-builder --mac --arm64",
+    "dist:win": "electron-builder --win --x64",
+    "test": "node --test smoke.test.cjs",
+    "test:ui": "node ui.test.cjs"
+  },
+  "build": {
+    "appId": "com.pocketpad.desktop",
+    "productName": "PocketPad",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "assets/**/*",
+      "server.cjs",
+      "receiver.html",
+      "receiver.js",
+      "phone.html",
+      "phone.js",
+      "style.css",
+      "voronoi.js",
+      "mac-pad.cjs",
+      "win-pad.cjs",
+      "package.json",
+      "!test-results/**/*",
+      "!.macos-test/**/*"
+    ],
+    "mac": {
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.utilities",
+      "artifactName": "PocketPad-macOS-arm64.${ext}",
+      "target": [
+        { "target": "dmg", "arch": ["arm64"] },
+        { "target": "zip", "arch": ["arm64"] }
+      ]
+    },
+    "dmg": {
+      "artifactName": "PocketPad-macOS-arm64.${ext}"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "extraResources": [
+        {
+          "from": "native/win-pad/out/win-pad-helper.exe",
+          "to": "win-pad-helper.exe"
+        }
+      ],
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "PocketPad-Setup-x64.exe"
+    },
+    "portable": {
+      "artifactName": "PocketPad-Portable-x64.exe"
+    }
+  },
+  "dependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4",
+    "ws": "8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "1.66.0"
+  }
+}

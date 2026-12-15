@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.log
+test-results/
+dist/
+.macos-test/
+native/win-pad/bin/
+native/win-pad/obj/
+native/win-pad/out/

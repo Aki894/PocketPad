@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e10">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PocketPad · 网页手柄</title><link rel="stylesheet" href="/style.css"><script defer src="/voronoi.js"></script><script defer src="/jsQR.js"></script><script defer src="/phone.js"></script></head>
+<body class="phone">
+<header><strong><i></i>PocketPad</strong><span id="status">待配对</span></header>
+<form id="login">
+<h1>连接电脑</h1><p id="message">请输入电脑接收页上的 8 位配对码。</p>
+<input id="pin" aria-label="配对码" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required placeholder="配对码">
+<button id="go" type="submit">连接</button>
+<button id="scan" type="button">扫码配对</button>
+<input id="scan-file" type="file" accept="image/*" capture="environment" hidden>
+</form>
+<dialog id="scanner">
+<div class="title"><h2>扫码配对</h2><button id="scan-close" type="button">取消</button></div>
+<video id="scan-video" playsinline muted></video>
+<p id="scan-hint">将电脑接收页上的二维码对准取景框</p>
+</dialog>
+<main id="controller" hidden>
+<div id="bar">
+<span class="signal">已连接</span><output id="rtt">— ms</output>
+<button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+<button id="settings" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
+</div>
+<div id="cue" hidden><output></output><button id="cancel">取消</button></div>
+<div id="rotate">↻　横握手机，展开手柄</div>
+<section id="surface" aria-label="Xbox 手柄">
+<button class="trigger" data-trigger="4">LT<span></span></button>
+<button class="bumper" data-bit="0">LB</button>
+<button class="trigger" data-trigger="5">RT<span></span></button>
+<button class="bumper" data-bit="5">RB</button>
+<div class="dial" data-stick="0"><b></b></div>
+<div class="dial" data-stick="1"><b></b></div>
+<div class="hat" id="hat"><b>▲</b><b>▼</b><b>◀</b><b>▶</b></div>
+<button class="click" data-bit="6">L3</button><button class="click" data-bit="7">R3</button>
+<div class="diamond"><button data-bit="1">X</button><button data-bit="2">Y</button><button data-bit="3">B</button><button data-bit="4">A</button></div>
+<div class="system">
+<button data-bit="8" aria-label="View"><svg viewBox="0 0 24 24"><path d="M6 15H2V5h13v3M9 10h13v10H9z"/></svg>View</button>
+<button data-bit="10" aria-label="Guide 长按"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3z"/></svg>Guide</button>
+<button data-bit="9" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
+</div>
+<svg id="grid" aria-label="盲操网格"></svg>
+<label id="pulse" hidden aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+</section>
+</main>
+<dialog id="drawer">
+<div class="title"><h2>手柄设置</h2><button id="done">完成</button></div>
+<label>布局<select id="layout"><option value="grid">Voronoi 盲操（默认）</option><option value="classic">经典分区</option></select></label>
+<label>扳机模式<select id="mode"><option value="area">指腹压感（默认）</option><option value="slide">下滑线性</option><option value="full">开关满压</option></select></label>
+<button id="calibrate">盲操手型校准 · 30 秒</button>
+<button id="pressure">压感校准 · 5 秒</button>
+<label>摇杆原点<select id="origin"><option value="float">浮动</option><option value="fixed">固定</option></select></label>
+<label>左杆死区<input type="range" min="0" max="35" value="8" id="left"><output></output></label>
+<label>右杆死区<input type="range" min="0" max="35" value="6" id="right"><output></output></label>
+<label>瞄准灵敏度<input type="range" min="40" max="160" value="100" id="gain"><output></output></label>
+<label>右杆曲线<select id="curve"><option value="fine">精准</option><option value="linear">线性</option></select></label>
+<label>按键大小<input type="range" min="85" max="110" value="100" id="size"><output></output></label>
+
+<label>触感反馈<input type="checkbox" checked id="haptic"></label>
+<button id="reset">恢复默认布局</button>
+<button id="end">断开连接</button>
+</dialog>
+<dialog id="area">
+<div class="title"><h2>指腹压感校准</h2><button id="finish">完成</button></div>
+<p>在下方轻触，松开后点「轻点记录」。再用力按压，松开后点「重压记录」。</p>
+<output id="radius"></output>
+<div><button id="light">轻点记录</button><button id="heavy">重压记录</button><button id="clearArea">重置</button></div>
+<p id="range"></p>
+</dialog>
+</body></html>
