@@ -1,23 +1,13 @@
 'use strict';
 
-const { spawn, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { existsSync } = require('node:fs');
-const { join } = require('node:path');
-const readline = require('node:readline');
-const { frame, isPublishedLine } = require('../mac-pad.cjs');
+const { createMacSlotOutput, macAppPath, macBinaryPath } = require('../mac-pad.cjs');
 const winPad = require('../win-pad.cjs');
 
 const OJD_INSTALL_URL = 'https://github.com/openjoystickdriver/OpenJoystickDriver/releases';
 const MAC_PRIVACY_URL =
   'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
-
-function macAppPath() {
-  return process.env.POCKETPAD_OJD_APP || '/Applications/OpenJoystickDriver.app';
-}
-
-function macBinaryPath() {
-  return join(macAppPath(), 'Contents/MacOS/OpenJoystickDriver');
-}
 
 function detectMacStatus() {
   const app = macAppPath();
@@ -109,21 +99,22 @@ function detectDriverStatus() {
   };
 }
 
-function attachMacOutput({ onUnexpectedExit } = {}) {
-  const precheck = detectMacStatus();
-  if (!precheck.ok) {
-    return Promise.resolve({ ok: false, output: null, status: precheck });
-  }
+function startMacService() {
+  execFileSync(macBinaryPath(), ['service', 'start'], {
+    argv0: 'ojd',
+    timeout: 8000,
+    stdio: 'ignore',
+  });
+}
 
-  const binary = macBinaryPath();
+async function attachMacOutput({ onUnexpectedExit } = {}) {
+  const precheck = detectMacStatus();
+  if (!precheck.ok) return { ok: false, output: null, status: precheck };
+
   try {
-    execFileSync(binary, ['service', 'start'], {
-      argv0: 'ojd',
-      timeout: 8000,
-      stdio: 'ignore',
-    });
+    startMacService();
   } catch (err) {
-    return Promise.resolve({
+    return {
       ok: false,
       output: null,
       status: {
@@ -134,154 +125,74 @@ function attachMacOutput({ onUnexpectedExit } = {}) {
         message: 'OpenJoystickDriver 服务启动失败（当前为仅监控模式）',
         guidance: `请检查 OpenJoystickDriver 权限或运行状态（${err.message}）。`,
       },
-    });
+    };
   }
 
-  return new Promise(resolve => {
-    const feed = spawn(binary, ['virtual', 'feed', '--as', 'game-controller-compatible'], {
-      argv0: 'ojd',
-      stdio: ['pipe', 'ignore', 'pipe'],
-    });
-    let settled = false;
-    let closing = false;
-    let permissionDenied = false;
-    const lines = readline.createInterface({ input: feed.stderr });
-
-    const finish = result => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(deadline);
-      resolve(result);
-    };
-
-    const output = {
-      send(input) {
-        if (closing || feed.killed || feed.stdin.destroyed) return;
-        try {
-          feed.stdin.write(frame(input));
-        } catch {
-          // Ignore write errors during teardown
-        }
-      },
-      close() {
-        if (closing) return;
-        closing = true;
-        clearTimeout(deadline);
-        try {
-          if (!feed.stdin.destroyed) {
-            feed.stdin.end(frame(Array(8).fill(0)));
-          }
-        } catch {
-          // Ignore close errors
-        }
-        const timer = setTimeout(() => {
-          try {
-            feed.kill('SIGKILL');
-          } catch {
-            // Ignore
-          }
-        }, 2000);
-        timer.unref();
-        feed.once('close', () => clearTimeout(timer));
-      },
-    };
-
-    const deadline = setTimeout(() => {
-      output.close();
-      finish({
+  try {
+    const output = createMacSlotOutput({
+      profile: 'game-controller-compatible',
+      onUnexpectedExit: err => onUnexpectedExit?.({
+        ...precheck,
         ok: false,
-        output: null,
-        status: {
-          ...precheck,
-          ok: false,
-          active: false,
-          reason: permissionDenied ? 'input_monitoring_denied' : 'timeout',
-          message: permissionDenied
-            ? '需要授予“输入监控”权限（当前为仅监控模式）'
-            : '虚拟手柄启动超时（当前为仅监控模式）',
-          guidance: permissionDenied
-            ? '请在“系统设置 → 隐私与安全性 → 输入监控”中启用 OpenJoystickDriver，然后点击“重新检测”。'
-            : '请确认 OpenJoystickDriver 服务正常后点击“重新检测”。',
-        },
-      });
-    }, 8000);
-
-    lines.on('line', line => {
-      if (line.includes('E2006') || line.includes('Input Monitoring')) {
-        permissionDenied = true;
-      }
-      if (!settled && isPublishedLine(line)) {
-        finish({
-          ok: true,
-          output,
-          status: {
-            ...precheck,
-            ok: true,
-            active: true,
-            reason: null,
-            message: '虚拟手柄输出已启用（OpenJoystickDriver）',
-            guidance: null,
-          },
-        });
-      }
+        active: false,
+        reason: err.reason,
+        message: `虚拟手柄输出中断（${err.message}），已切换为仅监控模式`,
+        guidance: '请检查 OpenJoystickDriver 后点击“重新检测”。',
+      }),
     });
+    await output.ready;
+    return {
+      ok: true,
+      output,
+      status: {
+        ...precheck,
+        active: true,
+        reason: null,
+        message: '虚拟手柄输出已启用（OpenJoystickDriver）',
+        guidance: null,
+      },
+    };
+  } catch (err) {
+    const permissionDenied = err.reason === 'input_monitoring_denied';
+    return {
+      ok: false,
+      output: null,
+      status: {
+        ...precheck,
+        ok: false,
+        active: false,
+        reason: err.reason || 'spawn_error',
+        message: permissionDenied
+          ? '需要授予“输入监控”权限（当前为仅监控模式）'
+          : `虚拟手柄启动失败：${err.message}（当前为仅监控模式）`,
+        guidance: permissionDenied
+          ? '请在“系统设置 → 隐私与安全性 → 输入监控”中启用 OpenJoystickDriver，然后点击“重新检测”。'
+          : '请检查 OpenJoystickDriver 权限与服务状态后点击“重新检测”。',
+      },
+    };
+  }
+}
 
-    feed.on('error', err => {
-      if (!settled) {
-        finish({
-          ok: false,
-          output: null,
-          status: {
-            ...precheck,
-            ok: false,
-            active: false,
-            reason: 'spawn_error',
-            message: `虚拟手柄启动失败：${err.message}`,
-            guidance: '请检查 OpenJoystickDriver 安装是否完整。',
-          },
-        });
-      } else if (!closing) {
-        onUnexpectedExit?.({
-          ...precheck,
-          ok: false,
-          active: false,
-          reason: 'process_error',
-          message: `虚拟手柄输出中断（已切换为仅监控模式）`,
-          guidance: '请检查 OpenJoystickDriver 后点击“重新检测”。',
-        });
-      }
-    });
-
-    feed.on('exit', (code, signal) => {
-      if (!settled) {
-        finish({
-          ok: false,
-          output: null,
-          status: {
-            ...precheck,
-            ok: false,
-            active: false,
-            reason: permissionDenied ? 'input_monitoring_denied' : 'exit_early',
-            message: permissionDenied
-              ? '需要授予“输入监控”权限（当前为仅监控模式）'
-              : `虚拟手柄进程退出（${signal || code}），已切换为仅监控模式`,
-            guidance: permissionDenied
-              ? '请在“系统设置 → 隐私与安全性 → 输入监控”中启用 OpenJoystickDriver，然后点击“重新检测”。'
-              : '请检查 OpenJoystickDriver 权限与服务状态后点击“重新检测”。',
-          },
-        });
-      } else if (!closing) {
-        onUnexpectedExit?.({
-          ...precheck,
-          ok: false,
-          active: false,
-          reason: 'exited',
-          message: `虚拟手柄输出中断（${signal || code}），已切换为仅监控模式`,
-          guidance: '请检查 OpenJoystickDriver 后点击“重新检测”。',
-        });
-      }
-    });
-  });
+function createMacSlotOutputFactory() {
+  let serviceStarted = false;
+  return async () => {
+    if (!serviceStarted) {
+      const status = detectMacStatus();
+      if (!status.ok) throw Error(status.message);
+      startMacService();
+      serviceStarted = true;
+    }
+    const output = createMacSlotOutput();
+    try {
+      await output.ready;
+      return output;
+    } catch (error) {
+      if (error.reason === 'input_monitoring_denied') throw error;
+      const fallback = createMacSlotOutput({ profile: 'game-controller-compatible' });
+      await fallback.ready;
+      return fallback;
+    }
+  };
 }
 
 async function attachWindowsOutput({ onUnexpectedExit } = {}) {
@@ -361,6 +272,7 @@ async function attachDriverOutput(options = {}) {
 module.exports = {
   detectDriverStatus,
   attachDriverOutput,
+  createMacSlotOutputFactory,
   OJD_INSTALL_URL,
   MAC_PRIVACY_URL,
 };

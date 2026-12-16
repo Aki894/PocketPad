@@ -3,16 +3,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PocketPad · 接收器</title><link rel="stylesheet" href="/style.css"><script defer src="/receiver.js"></script></head>
 <body class="desktop">
-<header><strong><i></i>PocketPad</strong><span id="status">正在启动</span></header>
+<header>
+<strong><i></i>PocketPad</strong>
+<div class="header-controls">
+<button id="party-toggle" type="button" aria-pressed="false" data-mode="single">单人 1P · 切换 4 人派对 (Joy-Con)</button>
+<label class="https-switch"><input id="https-toggle" type="checkbox" switch><span>HTTPS 安全码（解锁陀螺仪）</span></label>
+<span id="status">正在启动</span>
+</div>
+</header>
 <main>
+<p id="https-hint" class="https-hint" hidden>首次扫码若提示证书风险，点“继续访问”即可解锁三端陀螺仪</p>
 <aside>
 <div id="waiting" hidden>
-<h1>扫码连接</h1><p>使用同一可信局域网或 iPhone 有线热点</p>
+<h1 id="waiting-title">扫码连接</h1><p id="waiting-sub">使用同一可信局域网或 iPhone 有线热点</p>
 <img id="qr" alt="手机配对二维码">
 <p id="clock"></p>
 <div class="manual"><label>或在手机浏览器输入</label><code id="url"></code><label>再输入配对码</label><b id="code"></b></div>
 </div>
-<div id="live" hidden><output id="rtt">— ms</output><p>手机 ↔ 电脑 · RTT</p><h1>手柄已连接</h1><p>横握手机，按键或拖动摇杆查看输入。</p><button id="disconnect">断开并换码</button></div>
+<div id="live" hidden><output id="rtt">— ms</output><p id="live-rtt-label">手机 ↔ 电脑 · RTT</p><h1 id="live-title">手柄已连接</h1><p id="live-desc">横握手机，按键或拖动摇杆查看输入。</p><button id="disconnect">断开并换码</button></div>
 <div id="offline"><h1>等待接收器</h1><p>请保持终端中的服务运行。</p></div>
 </aside>
 <section id="coach" hidden aria-live="polite">
@@ -20,7 +28,8 @@
 <h1></h1><output></output><div><b></b></div>
 </section>
 <section id="monitor">
-<div class="title"><h2>实时输入</h2><output id="count">0 帧</output></div>
+<div class="title"><h2 id="monitor-title">实时输入</h2><output id="count">0 帧</output></div>
+<div id="single-monitor">
 <div class="meters"><label>LT <progress max="1" value="0"></progress><output></output></label><label>RT <progress max="1" value="0"></progress><output></output></label></div>
 <div class="deck">
 <div><h3>左摇杆</h3><div class="dial"><b></b></div><output></output></div>
@@ -28,6 +37,41 @@
 <div><h3>右摇杆</h3><div class="dial"><b></b></div><output></output></div>
 </div>
 <div class="keys"><b>LB</b><b>X</b><b>Y</b><b>B</b><b>A</b><b>RB</b><b>L3</b><b>R3</b><b>View</b><b>Menu</b><b>Guide</b></div>
+</div>
+<div id="party-slots" hidden aria-label="4 人派对槽位监控">
+<article class="slot-card" data-slot="1">
+<div class="slot-head"><span class="slot-badge">1P</span><span class="slot-status">等待加入</span><span class="slot-meta"><output class="slot-rtt">— ms</output><output class="slot-count">0 帧</output></span><button type="button" class="slot-kick" data-kick-slot="1" disabled>断开</button></div>
+<div class="slot-body">
+<div class="slot-stick-wrap"><div class="slot-stick"><b class="slot-stick-ball"></b></div><output class="slot-stick-val">0.00, 0.00</output></div>
+<div class="slot-keys"><span class="slot-key" data-slot-bit="0">SL</span><span class="slot-key" data-slot-bit="5">SR</span><span class="slot-key" data-slot-bit="2">X</span><span class="slot-key" data-slot-bit="3">A</span><span class="slot-key" data-slot-bit="4">B</span><span class="slot-key" data-slot-bit="1">Y</span><span class="slot-key" data-slot-bit="6">L3</span><span class="slot-key" data-slot-bit="8">-</span><span class="slot-key" data-slot-bit="9">+</span><span class="slot-key" data-slot-bit="10">Home</span></div>
+</div>
+<div class="slot-foot"><span class="motion-badge"><span class="motion-dot" aria-hidden="true"></span><span class="motion-label">陀螺仪待机</span><output class="motion-readout"></output></span></div>
+</article>
+<article class="slot-card" data-slot="2">
+<div class="slot-head"><span class="slot-badge">2P</span><span class="slot-status">等待加入</span><span class="slot-meta"><output class="slot-rtt">— ms</output><output class="slot-count">0 帧</output></span><button type="button" class="slot-kick" data-kick-slot="2" disabled>断开</button></div>
+<div class="slot-body">
+<div class="slot-stick-wrap"><div class="slot-stick"><b class="slot-stick-ball"></b></div><output class="slot-stick-val">0.00, 0.00</output></div>
+<div class="slot-keys"><span class="slot-key" data-slot-bit="0">SL</span><span class="slot-key" data-slot-bit="5">SR</span><span class="slot-key" data-slot-bit="2">X</span><span class="slot-key" data-slot-bit="3">A</span><span class="slot-key" data-slot-bit="4">B</span><span class="slot-key" data-slot-bit="1">Y</span><span class="slot-key" data-slot-bit="6">L3</span><span class="slot-key" data-slot-bit="8">-</span><span class="slot-key" data-slot-bit="9">+</span><span class="slot-key" data-slot-bit="10">Home</span></div>
+</div>
+<div class="slot-foot"><span class="motion-badge"><span class="motion-dot" aria-hidden="true"></span><span class="motion-label">陀螺仪待机</span><output class="motion-readout"></output></span></div>
+</article>
+<article class="slot-card" data-slot="3">
+<div class="slot-head"><span class="slot-badge">3P</span><span class="slot-status">等待加入</span><span class="slot-meta"><output class="slot-rtt">— ms</output><output class="slot-count">0 帧</output></span><button type="button" class="slot-kick" data-kick-slot="3" disabled>断开</button></div>
+<div class="slot-body">
+<div class="slot-stick-wrap"><div class="slot-stick"><b class="slot-stick-ball"></b></div><output class="slot-stick-val">0.00, 0.00</output></div>
+<div class="slot-keys"><span class="slot-key" data-slot-bit="0">SL</span><span class="slot-key" data-slot-bit="5">SR</span><span class="slot-key" data-slot-bit="2">X</span><span class="slot-key" data-slot-bit="3">A</span><span class="slot-key" data-slot-bit="4">B</span><span class="slot-key" data-slot-bit="1">Y</span><span class="slot-key" data-slot-bit="6">L3</span><span class="slot-key" data-slot-bit="8">-</span><span class="slot-key" data-slot-bit="9">+</span><span class="slot-key" data-slot-bit="10">Home</span></div>
+</div>
+<div class="slot-foot"><span class="motion-badge"><span class="motion-dot" aria-hidden="true"></span><span class="motion-label">陀螺仪待机</span><output class="motion-readout"></output></span></div>
+</article>
+<article class="slot-card" data-slot="4">
+<div class="slot-head"><span class="slot-badge">4P</span><span class="slot-status">等待加入</span><span class="slot-meta"><output class="slot-rtt">— ms</output><output class="slot-count">0 帧</output></span><button type="button" class="slot-kick" data-kick-slot="4" disabled>断开</button></div>
+<div class="slot-body">
+<div class="slot-stick-wrap"><div class="slot-stick"><b class="slot-stick-ball"></b></div><output class="slot-stick-val">0.00, 0.00</output></div>
+<div class="slot-keys"><span class="slot-key" data-slot-bit="0">SL</span><span class="slot-key" data-slot-bit="5">SR</span><span class="slot-key" data-slot-bit="2">X</span><span class="slot-key" data-slot-bit="3">A</span><span class="slot-key" data-slot-bit="4">B</span><span class="slot-key" data-slot-bit="1">Y</span><span class="slot-key" data-slot-bit="6">L3</span><span class="slot-key" data-slot-bit="8">-</span><span class="slot-key" data-slot-bit="9">+</span><span class="slot-key" data-slot-bit="10">Home</span></div>
+</div>
+<div class="slot-foot"><span class="motion-badge"><span class="motion-dot" aria-hidden="true"></span><span class="motion-label">陀螺仪待机</span><output class="motion-readout"></output></span></div>
+</article>
+</div>
 <div id="driver-card" class="driver-card">
 <div class="driver-head"><span id="driver-badge" class="driver-badge">检测中</span><span id="driver-title">虚拟手柄驱动</span><div class="driver-actions"><button id="driver-guide" type="button" hidden>安装驱动</button><button id="driver-recheck" type="button">重新检测</button></div></div>
 <p id="driver-msg" class="note">仅显示网页手柄输入，未接入系统或游戏。</p>

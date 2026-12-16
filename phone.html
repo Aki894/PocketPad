@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0c0e10">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>PocketPad · 网页手柄</title><link rel="stylesheet" href="/style.css"><script defer src="/voronoi.js"></script><script defer src="/jsQR.js"></script><script defer src="/phone.js"></script></head>
+<title>PocketPad · 网页手柄</title><link rel="stylesheet" href="/style.css"><script defer src="/apex-engine.js"></script><script defer src="/voronoi.js"></script><script defer src="/jsQR.js"></script><script defer src="/phone.js"></script></head>
 <body class="phone">
 <header><strong><i></i>PocketPad</strong><span id="status">待配对</span></header>
 <form id="login">
@@ -20,12 +20,111 @@
 </dialog>
 <main id="controller" hidden>
 <div id="bar">
-<span class="signal">已连接</span><output id="rtt">— ms</output>
-<button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
-<button id="settings" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
+<div class="bar-status"><span class="signal">已连接</span><output id="rtt">— ms</output></div>
+<div class="bar-actions">
+<button id="full" type="button" aria-label="全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+<button id="settings" type="button" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
 </div>
-<div id="cue" hidden><output></output><button id="cancel">取消</button></div>
+</div>
+<div id="cue" hidden><output></output><button id="cancel" type="button">取消</button></div>
 <div id="rotate">↻　横握手机，展开手柄</div>
+<section id="apex-surface" data-mode="foot" data-preset="gta6" aria-label="PocketPad Apex 专业手柄">
+<nav id="apex-topbar" data-apex="topbar" aria-label="顶部功能键">
+<button type="button" data-top="LB" data-apex="lb">LB</button>
+<button type="button" data-top="View" data-apex="view">View</button>
+<button type="button" id="apex-mode" data-top="Mode" data-apex="mode" aria-pressed="false">步行</button>
+<button type="button" data-top="Menu" data-apex="menu">Menu</button>
+<button type="button" data-top="L3" data-apex="l3">L3</button>
+<button type="button" data-top="R3" data-apex="r3">R3</button>
+</nav>
+<div id="apex-trigger" data-apex="trigger">
+<div id="apex-rest" data-apex="rest"><span class="apex-rest-label">搭指区</span></div>
+<div id="apex-fire" data-apex="fire">
+<div class="apex-fire-head"><span id="apex-fire-label">RT</span><output id="apex-fire-val">0%</output></div>
+<div class="apex-meter"><span id="apex-fire-fill"></span></div>
+</div>
+</div>
+<div id="apex-left" data-apex="left">
+<span id="apex-left-tag" class="apex-zone-tag">移动 · 85% 冲刺(LS)</span>
+<div id="apex-steer-track" aria-hidden="true"><span class="apex-steer-center"></span></div>
+<div id="apex-stick-base">
+<div id="apex-sprint-ring" aria-hidden="true"></div>
+<div id="apex-stick-knob" aria-hidden="true"></div>
+</div>
+<span id="apex-sprint-badge" hidden>冲刺锁</span>
+</div>
+<div id="apex-dpad" data-apex="dpad" aria-label="十字键">
+<span class="apex-dpad-arm apex-dpad-u" data-dir="1"><b>▲</b><em>手机</em></span>
+<span class="apex-dpad-arm apex-dpad-d" data-dir="2"><b>▼</b></span>
+<span class="apex-dpad-arm apex-dpad-l" data-dir="4"><b>◀</b></span>
+<span class="apex-dpad-arm apex-dpad-r" data-dir="8"><b>▶</b></span>
+<span class="apex-dpad-core" aria-hidden="true"></span>
+</div>
+<div id="apex-right" data-apex="right">
+<span id="apex-right-tag" class="apex-zone-tag">视角画布</span>
+<div id="apex-track-dot" aria-hidden="true"></div>
+<div id="apex-wheel" hidden aria-hidden="true">
+<span data-sector="6"></span><span data-sector="7"></span><span data-sector="0"></span><span data-sector="1"></span>
+<span data-sector="2"></span><span data-sector="3"></span><span data-sector="4"></span><span data-sector="5"></span>
+<em>轮盘</em>
+</div>
+<div id="apex-capsule" data-apex="capsule">
+<b id="apex-capsule-key">LT</b>
+<span id="apex-capsule-sub">开镜</span>
+</div>
+<div id="apex-dial" data-apex="dial">
+<span class="apex-dial-seg apex-dial-y" data-dial="Y"><b id="apex-dial-y-key">Y</b><em id="apex-dial-y-sub">互动</em></span>
+<span class="apex-dial-seg apex-dial-x" data-dial="X"><b id="apex-dial-x-key">X</b><em id="apex-dial-x-sub">换弹</em></span>
+<span class="apex-dial-seg apex-dial-a" data-dial="A"><b id="apex-dial-a-key">A</b><em id="apex-dial-a-sub">跳跃</em></span>
+<span class="apex-dial-seg apex-dial-b" data-dial="B"><b id="apex-dial-b-key">B</b><em id="apex-dial-b-sub">蹲伏</em></span>
+<span class="apex-dial-seg apex-dial-rb" data-dial="RB"><b id="apex-dial-rb-key">RB</b><em id="apex-dial-rb-sub">掩体</em></span>
+</div>
+<div id="apex-throttle" data-apex="throttle" hidden>
+<div id="apex-cruise-slot" data-apex="cruise"><span>巡航锁</span></div>
+<div id="apex-throttle-body">
+<div id="apex-throttle-fill" aria-hidden="true"></div>
+<span class="apex-throttle-key">RT</span>
+<output id="apex-throttle-val">0%</output>
+</div>
+</div>
+</div>
+</section>
+<section id="joycon-surface" data-slot="1" aria-label="单边 Joy-Con 体感手柄">
+<button type="button" id="joycon-sl" class="jc-shoulder" data-jc="sl" data-jc-bit="0"><span>SL</span><em>LB</em></button>
+<button type="button" id="joycon-sr" class="jc-shoulder" data-jc="sr" data-jc-bit="5"><span>SR</span><em>RB</em></button>
+<div id="joycon-stick-zone" data-jc="stick" aria-label="左摇杆">
+<span class="jc-zone-tag">左摇杆 · 跟手牵引</span>
+<div id="joycon-stick-base" aria-hidden="true">
+<div id="joycon-stick-knob"></div>
+</div>
+</div>
+<button type="button" id="joycon-l3" class="jc-pill" data-jc="l3" data-jc-bit="6">L3</button>
+<div id="joycon-center">
+<div id="joycon-badge" aria-live="polite"><span class="jc-dot" aria-hidden="true"></span><span id="joycon-badge-text">1P</span></div>
+<div id="joycon-system" aria-label="系统功能键">
+<button type="button" id="joycon-minus" class="jc-sys-btn" data-jc="minus" data-jc-bit="8" aria-label="减号 View">−</button>
+<button type="button" id="joycon-home" class="jc-sys-btn" data-jc="home" data-jc-bit="10" aria-label="Home 长按">Home</button>
+<button type="button" id="joycon-plus" class="jc-sys-btn" data-jc="plus" data-jc-bit="9" aria-label="加号 Menu">+</button>
+</div>
+<button type="button" id="joycon-gyro-btn" data-state="idle" aria-pressed="false">
+<span class="jc-gyro-dot" aria-hidden="true"></span>
+<span id="joycon-gyro-label">开启陀螺仪</span>
+</button>
+<div id="joycon-gyro-meter" aria-label="三轴姿态指示">
+<div class="jc-meter-head"><span>6 轴实时姿态</span><span>rad/s</span></div>
+<div class="jc-axis" data-axis="x"><span>X</span><div class="jc-track"><span class="jc-fill" id="joycon-axis-x"></span></div><output id="joycon-val-x">0.0</output></div>
+<div class="jc-axis" data-axis="y"><span>Y</span><div class="jc-track"><span class="jc-fill" id="joycon-axis-y"></span></div><output id="joycon-val-y">0.0</output></div>
+<div class="jc-axis" data-axis="z"><span>Z</span><div class="jc-track"><span class="jc-fill" id="joycon-axis-z"></span></div><output id="joycon-val-z">0.0</output></div>
+</div>
+<p id="joycon-gyro-hint" aria-live="polite">点击上方按钮启用 6 轴体感</p>
+</div>
+<div id="joycon-diamond" data-jc="diamond" aria-label="单边四键">
+<button type="button" class="jc-face jc-face-x" data-jc="face" data-jc-key="X" data-jc-bit="2">X</button>
+<button type="button" class="jc-face jc-face-a" data-jc="face" data-jc-key="A" data-jc-bit="3">A</button>
+<button type="button" class="jc-face jc-face-b" data-jc="face" data-jc-key="B" data-jc-bit="4">B</button>
+<button type="button" class="jc-face jc-face-y" data-jc="face" data-jc-key="Y" data-jc-bit="1">Y</button>
+</div>
+</section>
 <section id="surface" aria-label="Xbox 手柄">
 <button class="trigger" data-trigger="4">LT<span></span></button>
 <button class="bumper" data-bit="0">LB</button>
@@ -46,27 +145,32 @@
 </section>
 </main>
 <dialog id="drawer">
-<div class="title"><h2>手柄设置</h2><button id="done">完成</button></div>
-<label>布局<select id="layout"><option value="grid">Voronoi 盲操（默认）</option><option value="classic">经典分区</option></select></label>
-<label>扳机模式<select id="mode"><option value="area">指腹压感（默认）</option><option value="slide">下滑线性</option><option value="full">开关满压</option></select></label>
-<button id="calibrate">盲操手型校准 · 30 秒</button>
-<button id="pressure">压感校准 · 5 秒</button>
-<label>摇杆原点<select id="origin"><option value="float">浮动</option><option value="fixed">固定</option></select></label>
-<label>左杆死区<input type="range" min="0" max="35" value="8" id="left"><output></output></label>
-<label>右杆死区<input type="range" min="0" max="35" value="6" id="right"><output></output></label>
-<label>瞄准灵敏度<input type="range" min="40" max="160" value="100" id="gain"><output></output></label>
-<label>右杆曲线<select id="curve"><option value="fine">精准</option><option value="linear">线性</option></select></label>
-<label>按键大小<input type="range" min="85" max="110" value="100" id="size"><output></output></label>
-
+<div class="title"><h2>手柄设置</h2><button id="done" type="button">完成</button></div>
+<label>布局<select id="layout"><option value="apex" selected>Apex 专业模式（默认）</option><option value="joycon">单边 Joy-Con（马里奥派对 · 陀螺仪）</option><option value="grid">Voronoi 盲操</option><option value="classic">经典分区</option></select></label>
+<label class="apex-opt">按键预设<select id="apexPreset"><option value="gta6" selected>GTA 6（默认）</option><option value="gta5">GTA 5 经典</option></select></label>
+<label class="apex-opt">游戏死区<input type="range" min="0" max="35" value="18" id="apexDeadzone"><output></output></label>
+<label class="apex-opt">响应指数<input type="range" min="10" max="25" value="16" id="apexGamma"><output></output></label>
+<label class="apex-opt">开镜陀螺仪<input type="checkbox" id="apex-gyro"></label>
+<label class="apex-opt">二指双击按住开火<input type="checkbox" id="apex-dtap"></label>
+<p id="apex-gyro-hint" class="apex-opt apex-hint" hidden></p>
+<label class="legacy-opt">扳机模式<select id="mode"><option value="area">指腹压感（默认）</option><option value="slide">下滑线性</option><option value="full">开关满压</option></select></label>
+<button id="calibrate" class="legacy-opt" type="button">盲操手型校准 · 30 秒</button>
+<button id="pressure" class="legacy-opt" type="button">压感校准 · 5 秒</button>
+<label class="legacy-opt">摇杆原点<select id="origin"><option value="float">浮动</option><option value="fixed">固定</option></select></label>
+<label class="legacy-opt">左杆死区<input type="range" min="0" max="35" value="8" id="left"><output></output></label>
+<label class="legacy-opt">右杆死区<input type="range" min="0" max="35" value="6" id="right"><output></output></label>
+<label class="legacy-opt">瞄准灵敏度<input type="range" min="40" max="160" value="100" id="gain"><output></output></label>
+<label class="legacy-opt">右杆曲线<select id="curve"><option value="fine">精准</option><option value="linear">线性</option></select></label>
+<label class="legacy-opt">按键大小<input type="range" min="85" max="110" value="100" id="size"><output></output></label>
 <label>触感反馈<input type="checkbox" checked id="haptic"></label>
-<button id="reset">恢复默认布局</button>
-<button id="end">断开连接</button>
+<button id="reset" class="legacy-opt" type="button">恢复默认布局</button>
+<button id="end" type="button">断开连接</button>
 </dialog>
 <dialog id="area">
-<div class="title"><h2>指腹压感校准</h2><button id="finish">完成</button></div>
+<div class="title"><h2>指腹压感校准</h2><button id="finish" type="button">完成</button></div>
 <p>在下方轻触，松开后点「轻点记录」。再用力按压，松开后点「重压记录」。</p>
 <output id="radius"></output>
-<div><button id="light">轻点记录</button><button id="heavy">重压记录</button><button id="clearArea">重置</button></div>
+<div><button id="light" type="button">轻点记录</button><button id="heavy" type="button">重压记录</button><button id="clearArea" type="button">重置</button></div>
 <p id="range"></p>
 </dialog>
 </body></html>
